@@ -9,125 +9,251 @@
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <style>
     body { background-color: #0b1120; color: #f1f5f9; font-family: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif; }
-    .card { background: rgba(15, 23, 42, 0.85); border: 1px solid rgba(51, 65, 85, 0.8); border-radius: 14px; backdrop-filter: blur(8px); }
-    #map { height: 520px; border-radius: 10px; z-index: 1; }
+    .card { background: rgba(15, 23, 42, 0.88); border: 1px solid rgba(51, 65, 85, 0.8); border-radius: 14px; backdrop-filter: blur(8px); }
+    .tab-btn { padding: 6px 14px; border-radius: 8px; font-size: 14px; font-weight: 500; transition: all 0.2s; color: #94a3b8; cursor: pointer; }
+    .tab-btn:hover { color: #e2e8f0; background: rgba(51, 65, 85, 0.5); }
+    .tab-btn.active { background: #0284c7; color: #ffffff; }
+    #map, #eqMap { height: 520px; border-radius: 10px; z-index: 1; }
     .leaflet-popup-content-wrapper { background: #1e293b; color: #f8fafc; border: 1px solid #475569; }
     .leaflet-popup-tip { background: #1e293b; }
+    .hidden-tab { display: none; }
   </style>
 </head>
 <body class="min-h-screen p-4 md:p-6">
 
-  <!-- 頂部狀態列 -->
-  <header class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-4 mb-6">
-    <div class="flex items-center gap-3">
-      <div class="w-10 h-10 rounded-xl bg-sky-500/20 border border-sky-400/40 flex items-center justify-center text-sky-400 font-bold text-xl">看</div>
-      <div>
-        <h1 class="text-2xl font-bold tracking-wide text-white">看見天氣</h1>
-        <p class="text-xs text-slate-400">即時氣象觀測．警特報監控．內政部官方底圖</p>
+  <!-- 頂部狀態與導覽列 -->
+  <header class="max-w-7xl mx-auto flex flex-col gap-4 mb-6">
+    <div class="flex flex-wrap items-center justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-sky-500/20 border border-sky-400/40 flex items-center justify-center text-sky-400 font-bold text-xl">看</div>
+        <div>
+          <h1 class="text-2xl font-bold tracking-wide text-white">看見天氣 <span class="text-xs font-normal text-sky-400 bg-sky-500/10 border border-sky-500/30 px-2 py-0.5 rounded-full ml-1">V2.0</span></h1>
+          <p class="text-xs text-slate-400">即時氣象觀測．警特報監控．內政部官方底圖</p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-3">
+        <select id="citySelect" class="bg-slate-900 border border-slate-700 text-slate-100 text-sm rounded-lg px-3 py-2 focus:outline-none focus:border-sky-500">
+          <option value="基隆市">基隆市</option>
+          <option value="臺北市">臺北市</option>
+          <option value="新北市" selected>新北市</option>
+          <option value="桃園市">桃園市</option>
+          <option value="新竹市">新竹市</option>
+          <option value="新竹縣">新竹縣</option>
+          <option value="苗栗縣">苗栗縣</option>
+          <option value="臺中市">臺中市</option>
+          <option value="彰化縣">彰化縣</option>
+          <option value="南投縣">南投縣</option>
+          <option value="雲林縣">雲林縣</option>
+          <option value="嘉義市">嘉義市</option>
+          <option value="嘉義縣">嘉義縣</option>
+          <option value="臺南市">臺南市</option>
+          <option value="高雄市">高雄市</option>
+          <option value="屏東縣">屏東縣</option>
+          <option value="宜蘭縣">宜蘭縣</option>
+          <option value="花蓮縣">花蓮縣</option>
+          <option value="臺東縣">臺東縣</option>
+          <option value="澎湖縣">澎湖縣</option>
+          <option value="金門縣">金門縣</option>
+          <option value="連江縣">連江縣</option>
+        </select>
+        <span id="updateTime" class="text-xs text-slate-400">讀取中...</span>
+        <button onclick="loadWeather()" class="bg-sky-600 hover:bg-sky-500 text-white text-sm font-medium px-4 py-2 rounded-lg transition cursor-pointer">
+          立即更新
+        </button>
       </div>
     </div>
 
-    <div class="flex items-center gap-3">
-      <select id="citySelect" class="bg-slate-900 border border-slate-700 text-slate-100 text-sm rounded-lg px-3 py-2 focus:outline-none focus:border-sky-500">
-        <option value="臺北市">臺北市</option>
-        <option value="新北市" selected>新北市</option>
-        <option value="桃園市">桃園市</option>
-        <option value="臺中市">臺中市</option>
-        <option value="臺南市">臺南市</option>
-        <option value="高雄市">高雄市</option>
-        <option value="宜蘭縣">宜蘭縣</option>
-        <option value="花蓮縣">花蓮縣</option>
-        <option value="臺東縣">臺東縣</option>
-      </select>
-      <span id="updateTime" class="text-xs text-slate-400">讀取中...</span>
-      <button onclick="loadWeather()" class="bg-sky-600 hover:bg-sky-500 text-white text-sm font-medium px-4 py-2 rounded-lg transition cursor-pointer">
-        立即更新
-      </button>
-    </div>
+    <!-- 分頁切換列 -->
+    <nav class="card p-2 flex flex-wrap gap-1.5">
+      <button class="tab-btn active" onclick="switchTab('overview', this)">總覽</button>
+      <button class="tab-btn" onclick="switchTab('forecast', this)">36小時 / 一週預報</button>
+      <button class="tab-btn" onclick="switchTab('radar', this)">雷達與衛星雲圖</button>
+      <button class="tab-btn" onclick="switchTab('earthquake', this)">地震報告</button>
+      <button class="tab-btn" onclick="switchTab('warnings', this)">天氣警特報</button>
+    </nav>
   </header>
 
-  <!-- 主內容網格 -->
-  <main class="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-5">
+  <main class="max-w-7xl mx-auto">
 
-    <!-- 左側：精準台灣地圖 (佔 7 欄) -->
-    <section class="lg:col-span-7 card p-4 flex flex-col">
-      <div class="flex items-center justify-between mb-3">
-        <h2 class="text-base font-semibold text-slate-200">全台即時測站地圖</h2>
-        <div class="flex gap-2">
-          <button id="btnTemp" onclick="setMapMode('temp')" class="px-3 py-1 text-xs rounded-md bg-sky-600 text-white font-medium cursor-pointer">氣溫分布</button>
-          <button id="btnRain" onclick="setMapMode('rain')" class="px-3 py-1 text-xs rounded-md bg-slate-800 text-slate-300 hover:bg-slate-700 font-medium cursor-pointer">即時雨量</button>
+    <!-- ==================== 分頁 1：總覽 ==================== -->
+    <div id="tab-overview" class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+      <!-- 左側：精準台灣地圖 -->
+      <section class="lg:col-span-7 card p-4 flex flex-col">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <h2 class="text-base font-semibold text-slate-200">全台即時測站地圖</h2>
+          <div class="flex flex-wrap gap-1.5">
+            <button id="btn-temp" onclick="setMapMode('temp')" class="px-2.5 py-1 text-xs rounded-md bg-sky-600 text-white font-medium cursor-pointer">氣溫</button>
+            <button id="btn-rain" onclick="setMapMode('rain')" class="px-2.5 py-1 text-xs rounded-md bg-slate-800 text-slate-300 hover:bg-slate-700 font-medium cursor-pointer">雨量</button>
+            <button id="btn-wind" onclick="setMapMode('wind')" class="px-2.5 py-1 text-xs rounded-md bg-slate-800 text-slate-300 hover:bg-slate-700 font-medium cursor-pointer">風速</button>
+            <button id="btn-humid" onclick="setMapMode('humid')" class="px-2.5 py-1 text-xs rounded-md bg-slate-800 text-slate-300 hover:bg-slate-700 font-medium cursor-pointer">濕度</button>
+            <button id="btn-pres" onclick="setMapMode('pres')" class="px-2.5 py-1 text-xs rounded-md bg-slate-800 text-slate-300 hover:bg-slate-700 font-medium cursor-pointer">氣壓</button>
+          </div>
         </div>
-      </div>
-      <div id="map"></div>
-      <p class="text-[11px] text-slate-500 mt-2 text-right">底圖：內政部國土測繪中心｜氣象資料：中央氣象署開放資料</p>
-    </section>
+        <div id="map"></div>
+        <div class="flex justify-between items-center mt-2 text-[11px] text-slate-400">
+          <span id="mapStats">測站統計中...</span>
+          <span>底圖：內政部國土測繪中心｜資料：中央氣象署</span>
+        </div>
+      </section>
 
-    <!-- 右側：數據核心區 (佔 5 欄) -->
-    <section class="lg:col-span-5 flex flex-col gap-5">
+      <!-- 右側：數據核心區 -->
+      <section class="lg:col-span-5 flex flex-col gap-5">
+        <!-- 當前縣市 -->
+        <div class="card p-5">
+          <div class="flex justify-between items-start mb-3">
+            <div>
+              <p class="text-xs text-sky-400 font-medium mb-1">目前鎖定縣市</p>
+              <h2 id="selectedCityTitle" class="text-2xl font-bold text-white">新北市</h2>
+            </div>
+            <div class="text-right">
+              <span id="cityTemp" class="text-4xl font-bold text-sky-300">--°</span>
+              <p id="cityWx" class="text-xs text-slate-300 mt-1">資料載入中</p>
+            </div>
+          </div>
+          <div class="grid grid-cols-3 gap-3 pt-3 border-t border-slate-800 text-center">
+            <div><p class="text-[11px] text-slate-400">降雨機率</p><p id="cityPop" class="text-base font-semibold text-white mt-0.5">--%</p></div>
+            <div><p class="text-[11px] text-slate-400">體感舒適度</p><p id="cityCi" class="text-sm font-semibold text-emerald-400 mt-1">--</p></div>
+            <div><p class="text-[11px] text-slate-400">最高 / 最低溫</p><p id="cityMinMax" class="text-sm font-semibold text-amber-300 mt-1">-- / --</p></div>
+          </div>
+        </div>
 
-      <!-- 當前縣市重點預報 -->
+        <!-- 極值與警報摘要 -->
+        <div class="grid grid-cols-2 gap-4">
+          <div class="card p-4">
+            <p class="text-xs text-rose-400 font-medium">全台最高溫</p>
+            <p id="maxTempVal" class="text-2xl font-bold text-white mt-1">--°</p>
+            <p id="maxTempSt" class="text-[11px] text-slate-400 mt-0.5 truncate">--</p>
+          </div>
+          <div class="card p-4">
+            <p class="text-xs text-cyan-400 font-medium">全台最低溫</p>
+            <p id="minTempVal" class="text-2xl font-bold text-white mt-1">--°</p>
+            <p id="minTempSt" class="text-[11px] text-slate-400 mt-0.5 truncate">--</p>
+          </div>
+        </div>
+
+        <!-- 今日雨量前五名 -->
+        <div class="card p-5">
+          <div class="flex justify-between items-center mb-3">
+            <h3 class="text-sm font-semibold text-cyan-400">今日累積雨量前五名</h3>
+            <span id="rainStationCount" class="text-[11px] text-slate-400">--</span>
+          </div>
+          <div id="rainTop5" class="space-y-2.5 text-xs">
+            <p class="text-slate-500">正在統計測站雨量...</p>
+          </div>
+        </div>
+
+        <!-- 最新警特報與地震快訊 -->
+        <div class="card p-5">
+          <h3 class="text-sm font-semibold text-amber-400 mb-3">⚠ 最新警報與地震快訊</h3>
+          <div id="alertBox" class="space-y-2 text-xs text-slate-300">
+            <p class="text-slate-500">正在確認最新警報...</p>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- ==================== 分頁 2：預報 ==================== -->
+    <div id="tab-forecast" class="hidden-tab space-y-5">
       <div class="card p-5">
-        <div class="flex justify-between items-start mb-3">
-          <div>
-            <p class="text-xs text-sky-400 font-medium mb-1">目前鎖定縣市</p>
-            <h2 id="selectedCityTitle" class="text-2xl font-bold text-white">新北市</h2>
-          </div>
-          <div class="text-right">
-            <span id="cityTemp" class="text-4xl font-bold text-sky-300">--°</span>
-            <p id="cityWx" class="text-xs text-slate-300 mt-1">資料載入中</p>
-          </div>
-        </div>
-        <div class="grid grid-cols-3 gap-3 pt-3 border-t border-slate-800 text-center">
-          <div>
-            <p class="text-[11px] text-slate-400">降雨機率</p>
-            <p id="cityPop" class="text-base font-semibold text-white mt-0.5">--%</p>
-          </div>
-          <div>
-            <p class="text-[11px] text-slate-400">體感舒適度</p>
-            <p id="cityCi" class="text-sm font-semibold text-emerald-400 mt-1">--</p>
-          </div>
-          <div>
-            <p class="text-[11px] text-slate-400">最高 / 最低溫</p>
-            <p id="cityMinMax" class="text-sm font-semibold text-amber-300 mt-1">-- / --</p>
-          </div>
-        </div>
+        <h2 class="text-lg font-bold text-white mb-4"><span id="fcstCityName">新北市</span>｜今明 36 小時分段預報</h2>
+        <div id="fcst36hGrid" class="grid grid-cols-1 md:grid-cols-3 gap-4"></div>
       </div>
-
-      <!-- 天氣警特報與地震 -->
       <div class="card p-5">
-        <h3 class="text-sm font-semibold text-amber-400 mb-3 flex items-center gap-2">
-          <span>⚠</span> 最新警特報與地震動態
-        </h3>
-        <div id="alertBox" class="space-y-2 text-xs text-slate-300">
-          <p class="text-slate-500">正在確認最新警報...</p>
+        <h2 class="text-lg font-bold text-white mb-4">全台各縣市 36 小時預報總覽表</h2>
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm text-left text-slate-300">
+            <thead class="text-xs text-slate-400 uppercase bg-slate-800/80">
+              <tr>
+                <th class="px-4 py-3">縣市</th>
+                <th class="px-4 py-3">天氣現象</th>
+                <th class="px-4 py-3">氣溫範圍</th>
+                <th class="px-4 py-3">降雨機率</th>
+                <th class="px-4 py-3">舒適度</th>
+              </tr>
+            </thead>
+            <tbody id="allCityFcstTable" class="divide-y divide-slate-800"></tbody>
+          </table>
         </div>
       </div>
+    </div>
 
-      <!-- 今日雨量前五名 -->
+    <!-- ==================== 分頁 3：雷達與衛星雲圖 ==================== -->
+    <div id="tab-radar" class="hidden-tab">
       <div class="card p-5">
-        <h3 class="text-sm font-semibold text-cyan-400 mb-3">今日累積雨量前五名</h3>
-        <div id="rainTop5" class="space-y-2.5 text-xs">
-          <p class="text-slate-500">正在統計測站雨量...</p>
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <h2 class="text-lg font-bold text-white">即時雷達回波與衛星雲圖</h2>
+          <div class="flex flex-wrap gap-2">
+            <button onclick="setImagery('radarTaiwan')" class="px-3 py-1.5 text-xs rounded-lg bg-sky-600 text-white cursor-pointer">雷達回波（台灣附近）</button>
+            <button onclick="setImagery('radarLarge')" class="px-3 py-1.5 text-xs rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 cursor-pointer">雷達回波（較大範圍）</button>
+            <button onclick="setImagery('satColor')" class="px-3 py-1.5 text-xs rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 cursor-pointer">衛星雲圖（彩色）</button>
+            <button onclick="setImagery('satEnhanced')" class="px-3 py-1.5 text-xs rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 cursor-pointer">衛星雲圖（色調強化）</button>
+          </div>
         </div>
+        <div class="bg-slate-950 rounded-xl p-2 flex justify-center border border-slate-800">
+          <img id="imageryView" src="" alt="中央氣象署即時圖資" class="max-h-[600px] rounded-lg object-contain" />
+        </div>
+        <p class="text-xs text-slate-400 mt-3 text-right">資料來源：中央氣象署開放資料平台（自動附加時間戳記即時載入）</p>
       </div>
+    </div>
 
-    </section>
+    <!-- ==================== 分頁 4：地震報告 ==================== -->
+    <div id="tab-earthquake" class="hidden-tab grid grid-cols-1 lg:grid-cols-12 gap-5">
+      <section class="lg:col-span-5 card p-5 max-h-[600px] overflow-y-auto">
+        <h2 class="text-lg font-bold text-white mb-4">最近 10 筆顯著有感地震</h2>
+        <div id="eqList" class="space-y-3"></div>
+      </section>
+      <section class="lg:col-span-7 card p-4">
+        <h2 class="text-base font-semibold text-slate-200 mb-3">震央分布地圖（點擊左側列表定位）</h2>
+        <div id="eqMap"></div>
+      </section>
+    </div>
+
+    <!-- ==================== 分頁 5：天氣警特報 ==================== -->
+    <div id="tab-warnings" class="hidden-tab">
+      <div class="card p-5">
+        <h2 class="text-lg font-bold text-amber-400 mb-4">⚠ 目前全台生效中之天氣警特報</h2>
+        <div id="warningsFullList" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+      </div>
+    </div>
+
   </main>
 
   <script>
     let weatherData = null;
     let mapMode = 'temp';
     let markerLayer = L.layerGroup();
+    let eqMarkerLayer = L.layerGroup();
 
-    // 初始化 Leaflet 地圖，套用內政部國土測繪中心圖磚
+    // 初始化總覽地圖
     const map = L.map('map').setView([23.7, 120.95], 7);
     L.tileLayer('https://wmts.nlsc.gov.tw/wmts/EMAP/default/GoogleMapsCompatible/{z}/{y}/{x}', {
-      attribution: '內政部國土測繪中心',
-      maxZoom: 18
+      attribution: '內政部國土測繪中心', maxZoom: 18
     }).addTo(map);
     markerLayer.addTo(map);
 
-    document.getElementById('citySelect').addEventListener('change', renderCityCard);
+    // 初始化地震地圖
+    const eqMap = L.map('eqMap').setView([23.7, 121.0], 7);
+    L.tileLayer('https://wmts.nlsc.gov.tw/wmts/EMAP/default/GoogleMapsCompatible/{z}/{y}/{x}', {
+      attribution: '內政部國土測繪中心', maxZoom: 18
+    }).addTo(eqMap);
+    eqMarkerLayer.addTo(eqMap);
+
+    document.getElementById('citySelect').addEventListener('change', () => {
+      renderCityCard();
+      renderForecastTab();
+    });
+
+    function switchTab(tabId, btn) {
+      document.querySelectorAll('[id^="tab-"]').forEach(el => el.classList.add('hidden-tab'));
+      document.getElementById(`tab-${tabId}`).classList.remove('hidden-tab');
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+
+      // 地圖分頁切換後重新整理尺寸避免破圖
+      if (tabId === 'overview') setTimeout(() => map.invalidateSize(), 100);
+      if (tabId === 'earthquake') setTimeout(() => eqMap.invalidateSize(), 100);
+    }
 
     async function loadWeather() {
       document.getElementById('updateTime').textContent = '更新中...';
@@ -141,9 +267,14 @@
           `更新於 ${dt.toLocaleTimeString('zh-TW', { hour: '2-digit', minute: '2-digit' })}`;
 
         renderCityCard();
+        renderExtremes();
         renderAlerts();
         renderRainTop5();
         renderMap();
+        renderForecastTab();
+        renderEarthquakeTab();
+        renderWarningsTab();
+        if (weatherData.imagery) setImagery('radarTaiwan');
       } catch (err) {
         document.getElementById('updateTime').textContent = '讀取失敗（請確認授權碼已設定）';
         console.error(err);
@@ -154,34 +285,41 @@
       if (!weatherData) return;
       const city = document.getElementById('citySelect').value;
       document.getElementById('selectedCityTitle').textContent = city;
+      document.getElementById('fcstCityName').textContent = city;
 
       const loc = weatherData.forecast.find(l => l.locationName === city);
       if (!loc) return;
+      const getVal = (name) => loc.weatherElement.find(e => e.elementName === name)?.time?.[0]?.parameter?.parameterName || '--';
 
-      const getVal = (name) => {
-        const el = loc.weatherElement.find(e => e.elementName === name);
-        return el?.time?.[0]?.parameter?.parameterName || '--';
-      };
-
-      const minT = getVal('MinT');
-      const maxT = getVal('MaxT');
       document.getElementById('cityWx').textContent = getVal('Wx');
       document.getElementById('cityPop').textContent = getVal('PoP') + '%';
       document.getElementById('cityCi').textContent = getVal('CI');
-      document.getElementById('cityMinMax').textContent = `${maxT}° / ${minT}°`;
+      document.getElementById('cityMinMax').textContent = `${getVal('MaxT')}° / ${getVal('MinT')}°`;
 
-      // 取該縣市第一筆有效測站溫度作為代表
-      const st = weatherData.observation.find(s =>
-        s.GeoInfo?.CountyName === city && parseFloat(s.WeatherElement?.AirTemperature) > -50
-      );
-      document.getElementById('cityTemp').textContent = st ? `${st.WeatherElement.AirTemperature}°` : `${maxT}°`;
+      const st = weatherData.observation.find(s => s.GeoInfo?.CountyName === city && parseFloat(s.WeatherElement?.AirTemperature) > -50);
+      document.getElementById('cityTemp').textContent = st ? `${st.WeatherElement.AirTemperature}°` : `${getVal('MaxT')}°`;
+    }
+
+    function renderExtremes() {
+      const validObs = weatherData.observation.filter(s => {
+        const t = parseFloat(s.WeatherElement?.AirTemperature);
+        return !isNaN(t) && t > -50;
+      });
+      if (validObs.length === 0) return;
+
+      const sorted = [...validObs].sort((a, b) => parseFloat(b.WeatherElement.AirTemperature) - parseFloat(a.WeatherElement.AirTemperature));
+      const maxS = sorted[0];
+      const minS = sorted[sorted.length - 1];
+
+      document.getElementById('maxTempVal').textContent = `${maxS.WeatherElement.AirTemperature}°`;
+      document.getElementById('maxTempSt').textContent = `${maxS.GeoInfo?.CountyName} ${maxS.StationName}`;
+      document.getElementById('minTempVal').textContent = `${minS.WeatherElement.AirTemperature}°`;
+      document.getElementById('minTempSt').textContent = `${minS.GeoInfo?.CountyName} ${minS.StationName}`;
     }
 
     function renderAlerts() {
       const box = document.getElementById('alertBox');
       let html = '';
-
-      // 顯示最新一筆地震
       const eq = weatherData.earthquakes?.[0];
       if (eq) {
         const mag = eq.EarthquakeInfo?.EarthquakeMagnitude?.MagnitudeValue;
@@ -191,39 +329,31 @@
           <span class="font-semibold text-rose-300">最新地震 M${mag}</span>｜${loc}（${time}）
         </div>`;
       }
-
-      // 顯示天氣警特報
-      const activeWarnings = weatherData.warnings.filter(w =>
-        w.hazardConditions?.hazards && w.hazardConditions.hazards.length > 0
-      );
+      const activeWarnings = weatherData.warnings.filter(w => w.hazardConditions?.hazards?.length > 0);
       if (activeWarnings.length > 0) {
         const names = activeWarnings.slice(0, 6).map(w => w.locationName).join('、');
         html += `<div class="p-2.5 rounded-lg bg-amber-500/15 border border-amber-500/30">
-          <span class="font-semibold text-amber-300">警特報影響縣市：</span>${names}${activeWarnings.length > 6 ? ' 等' : ''}
+          <span class="font-semibold text-amber-300">警特報影響：</span>${names}${activeWarnings.length > 6 ? ` 等 ${activeWarnings.length} 縣市` : ''}
         </div>`;
       } else {
         html += `<div class="p-2.5 rounded-lg bg-slate-800/60 text-slate-400">目前無特殊天氣警報</div>`;
       }
-
       box.innerHTML = html;
     }
 
     function renderRainTop5() {
-      const list = weatherData.rainfall
-        .map(s => ({
-          name: `${s.GeoInfo?.CountyName || ''} ${s.StationName}`,
-          rain: parseFloat(s.RainfallElement?.Now?.Precipitation ?? -1)
-        }))
-        .filter(s => s.rain > 0)
-        .sort((a, b) => b.rain - a.rain)
-        .slice(0, 5);
+      const raining = weatherData.rainfall.map(s => ({
+        name: `${s.GeoInfo?.CountyName || ''} ${s.StationName}`,
+        rain: parseFloat(s.RainfallElement?.Now?.Precipitation ?? -1)
+      })).filter(s => s.rain > 0).sort((a, b) => b.rain - a.rain);
 
+      document.getElementById('rainStationCount').textContent = `共 ${raining.length} 站有雨`;
+      const list = raining.slice(0, 5);
       const box = document.getElementById('rainTop5');
       if (list.length === 0) {
         box.innerHTML = '<p class="text-slate-400">目前全台各測站皆無明顯降雨</p>';
         return;
       }
-
       const maxRain = list[0].rain || 1;
       box.innerHTML = list.map(item => `
         <div>
@@ -240,44 +370,154 @@
 
     function setMapMode(mode) {
       mapMode = mode;
-      document.getElementById('btnTemp').className = mode === 'temp'
-        ? 'px-3 py-1 text-xs rounded-md bg-sky-600 text-white font-medium cursor-pointer'
-        : 'px-3 py-1 text-xs rounded-md bg-slate-800 text-slate-300 hover:bg-slate-700 font-medium cursor-pointer';
-      document.getElementById('btnRain').className = mode === 'rain'
-        ? 'px-3 py-1 text-xs rounded-md bg-sky-600 text-white font-medium cursor-pointer'
-        : 'px-3 py-1 text-xs rounded-md bg-slate-800 text-slate-300 hover:bg-slate-700 font-medium cursor-pointer';
+      ['temp', 'rain', 'wind', 'humid', 'pres'].forEach(m => {
+        document.getElementById(`btn-${m}`).className = m === mode
+          ? 'px-2.5 py-1 text-xs rounded-md bg-sky-600 text-white font-medium cursor-pointer'
+          : 'px-2.5 py-1 text-xs rounded-md bg-slate-800 text-slate-300 hover:bg-slate-700 font-medium cursor-pointer';
+      });
       renderMap();
     }
 
     function renderMap() {
       if (!weatherData) return;
       markerLayer.clearLayers();
+      let count = 0;
 
-      if (mapMode === 'temp') {
-        weatherData.observation.forEach(s => {
-          const temp = parseFloat(s.WeatherElement?.AirTemperature);
-          const lat = s.GeoInfo?.Coordinates?.[0]?.StationLatitude;
-          const lon = s.GeoInfo?.Coordinates?.[0]?.StationLongitude;
-          if (isNaN(temp) || temp < -50 || !lat || !lon) return;
-
-          const color = temp >= 30 ? '#ef4444' : temp >= 25 ? '#f59e0b' : temp >= 18 ? '#10b981' : '#38bdf8';
-          L.circleMarker([lat, lon], {
-            radius: 6, fillColor: color, color: '#0f172a', weight: 1, fillOpacity: 0.9
-          }).bindPopup(`<b>${s.GeoInfo?.CountyName} ${s.StationName}</b><br>氣溫：${temp}°C`).addTo(markerLayer);
-        });
-      } else {
+      if (mapMode === 'rain') {
         weatherData.rainfall.forEach(s => {
           const rain = parseFloat(s.RainfallElement?.Now?.Precipitation);
           const lat = s.GeoInfo?.Coordinates?.[0]?.StationLatitude;
           const lon = s.GeoInfo?.Coordinates?.[0]?.StationLongitude;
           if (isNaN(rain) || rain <= 0 || !lat || !lon) return;
-
+          count++;
           const color = rain >= 40 ? '#f43f5e' : rain >= 10 ? '#eab308' : '#22d3ee';
-          L.circleMarker([lat, lon], {
-            radius: Math.min(12, 4 + rain / 5), fillColor: color, color: '#0f172a', weight: 1, fillOpacity: 0.85
-          }).bindPopup(`<b>${s.GeoInfo?.CountyName} ${s.StationName}</b><br>今日累積：${rain} mm`).addTo(markerLayer);
+          L.circleMarker([lat, lon], { radius: Math.min(12, 4 + rain / 5), fillColor: color, color: '#0f172a', weight: 1, fillOpacity: 0.85 })
+            .bindPopup(`<b>${s.GeoInfo?.CountyName} ${s.StationName}</b><br>今日累積：${rain} mm`).addTo(markerLayer);
         });
+        document.getElementById('mapStats').textContent = `顯示 ${count} 個有雨測站`;
+      } else {
+        weatherData.observation.forEach(s => {
+          const lat = s.GeoInfo?.Coordinates?.[0]?.StationLatitude;
+          const lon = s.GeoInfo?.Coordinates?.[0]?.StationLongitude;
+          if (!lat || !lon) return;
+          const el = s.WeatherElement;
+          let val, color, label;
+
+          if (mapMode === 'temp') {
+            val = parseFloat(el?.AirTemperature);
+            if (isNaN(val) || val < -50) return;
+            color = val >= 30 ? '#ef4444' : val >= 25 ? '#f59e0b' : val >= 18 ? '#10b981' : '#38bdf8';
+            label = `氣溫：${val}°C`;
+          } else if (mapMode === 'wind') {
+            val = parseFloat(el?.WindSpeed);
+            if (isNaN(val) || val < 0) return;
+            color = val >= 10 ? '#f43f5e' : val >= 5 ? '#f59e0b' : '#38bdf8';
+            label = `風速：${val} m/s`;
+          } else if (mapMode === 'humid') {
+            val = parseFloat(el?.RelativeHumidity);
+            if (isNaN(val) || val < 0) return;
+            color = val >= 80 ? '#0ea5e9' : val >= 50 ? '#10b981' : '#f59e0b';
+            label = `相對濕度：${val}%`;
+          } else if (mapMode === 'pres') {
+            val = parseFloat(el?.AirPressure);
+            if (isNaN(val) || val < 800) return;
+            color = val >= 1020 ? '#8b5cf6' : val >= 1010 ? '#38bdf8' : '#f59e0b';
+            label = `氣壓：${val} hPa`;
+          }
+          count++;
+          L.circleMarker([lat, lon], { radius: 6, fillColor: color, color: '#0f172a', weight: 1, fillOpacity: 0.9 })
+            .bindPopup(`<b>${s.GeoInfo?.CountyName} ${s.StationName}</b><br>${label}`).addTo(markerLayer);
+        });
+        document.getElementById('mapStats').textContent = `顯示 ${count} 個有效氣象站`;
       }
+    }
+
+    function renderForecastTab() {
+      const city = document.getElementById('citySelect').value;
+      const loc = weatherData.forecast.find(l => l.locationName === city);
+      if (loc) {
+        const getT = (name, i) => loc.weatherElement.find(e => e.elementName === name)?.time?.[i];
+        document.getElementById('fcst36hGrid').innerHTML = [0, 1, 2].map(i => {
+          const wx = getT('Wx', i);
+          const minT = getT('MinT', i)?.parameter?.parameterName;
+          const maxT = getT('MaxT', i)?.parameter?.parameterName;
+          const pop = getT('PoP', i)?.parameter?.parameterName;
+          const ci = getT('CI', i)?.parameter?.parameterName;
+          return `<div class="p-4 rounded-xl bg-slate-800/60 border border-slate-700">
+            <p class="text-xs text-sky-400 mb-2">${wx?.startTime?.slice(5,16)} ～ ${wx?.endTime?.slice(11,16)}</p>
+            <p class="text-lg font-bold text-white mb-1">${wx?.parameter?.parameterName}</p>
+            <p class="text-2xl font-bold text-amber-300 mb-2">${minT}° – ${maxT}°C</p>
+            <p class="text-xs text-slate-300">降雨機率：<span class="text-cyan-300 font-semibold">${pop}%</span>｜${ci}</p>
+          </div>`;
+        }).join('');
+      }
+
+      document.getElementById('allCityFcstTable').innerHTML = weatherData.forecast.map(l => {
+        const g = (n) => l.weatherElement.find(e => e.elementName === n)?.time?.[0]?.parameter?.parameterName || '--';
+        return `<tr class="hover:bg-slate-800/40">
+          <td class="px-4 py-2.5 font-medium text-white">${l.locationName}</td>
+          <td class="px-4 py-2.5">${g('Wx')}</td>
+          <td class="px-4 py-2.5 text-amber-300">${g('MinT')}° – ${g('MaxT')}°C</td>
+          <td class="px-4 py-2.5 text-cyan-300">${g('PoP')}%</td>
+          <td class="px-4 py-2.5 text-emerald-400">${g('CI')}</td>
+        </tr>`;
+      }).join('');
+    }
+
+    function setImagery(key) {
+      if (weatherData?.imagery?.[key]) {
+        document.getElementById('imageryView').src = weatherData.imagery[key];
+      }
+    }
+
+    function renderEarthquakeTab() {
+      eqMarkerLayer.clearLayers();
+      const list = weatherData.earthquakes || [];
+      document.getElementById('eqList').innerHTML = list.map((eq, idx) => {
+        const info = eq.EarthquakeInfo;
+        const mag = info?.EarthquakeMagnitude?.MagnitudeValue;
+        const depth = info?.FocalDepth;
+        const loc = info?.Epicenter?.Location;
+        const lat = info?.Epicenter?.EpicenterLatitude;
+        const lon = info?.Epicenter?.EpicenterLongitude;
+        const time = info?.OriginTime;
+
+        if (lat && lon) {
+          L.circleMarker([lat, lon], {
+            radius: Math.max(8, mag * 3), fillColor: idx === 0 ? '#f43f5e' : '#f59e0b', color: '#fff', weight: 1.5, fillOpacity: 0.85
+          }).bindPopup(`<b>規模 ${mag}</b><br>${loc}<br>深度 ${depth} 公里<br>${time}`).addTo(eqMarkerLayer);
+        }
+
+        return `<div onclick="eqMap.setView([${lat}, ${lon}], 9)" class="p-3.5 rounded-xl bg-slate-800/60 border border-slate-700 hover:border-rose-400 cursor-pointer transition">
+          <div class="flex justify-between items-center mb-1">
+            <span class="text-lg font-bold ${idx === 0 ? 'text-rose-400' : 'text-amber-300'}">規模 ${mag}</span>
+            <span class="text-[11px] text-slate-400">深度 ${depth} km</span>
+          </div>
+          <p class="text-sm text-white font-medium">${loc}</p>
+          <p class="text-xs text-slate-400 mt-1">${time}</p>
+        </div>`;
+      }).join('');
+    }
+
+    function renderWarningsTab() {
+      const active = weatherData.warnings.filter(w => w.hazardConditions?.hazards?.length > 0);
+      const box = document.getElementById('warningsFullList');
+      if (active.length === 0) {
+        box.innerHTML = '<p class="text-slate-400">目前全台皆無生效中的天氣警特報。</p>';
+        return;
+      }
+      box.innerHTML = active.map(w => {
+        const hazards = w.hazardConditions.hazards.map(h =>
+          `<div class="mt-2 p-2 rounded bg-amber-500/10 border border-amber-500/30">
+            <p class="text-sm font-semibold text-amber-300">${h.info?.phenomena} ${h.info?.significance}</p>
+            <p class="text-[11px] text-slate-400 mt-1">有效至：${h.validTime?.endTime?.slice(5, 16) || '--'}</p>
+          </div>`
+        ).join('');
+        return `<div class="p-4 rounded-xl bg-slate-800/70 border border-slate-700">
+          <h3 class="text-lg font-bold text-white">${w.locationName}</h3>
+          ${hazards}
+        </div>`;
+      }).join('');
     }
 
     loadWeather();
